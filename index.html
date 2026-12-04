@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2F2F7">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Radar de Mercado</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+:root{--bg:#F2F2F7;--card:#fff;--tx:#1C1C1E;--tx2:#6C6C70;--tx3:#8E8E93;--ac:#0062CC;--acbg:#E4EEFB;--ok:#1B6B33;--okbg:#E3F4E8;--bad:#B3261E;--badbg:#FCE8E6;--warn:#8A4B00;--warnbg:#FFF1DC;--line:#E5E5EA;--chip:#EDEDF2;
+--alta:#D93025;--altabg:#FCE8E6;--media:#C26401;--mediabg:#FFF1DC;--baja:#6C6C70;--bajabg:#EDEDF2}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',system-ui,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+#app{max-width:560px;margin:0 auto;min-height:100vh;padding:calc(env(safe-area-inset-top) + 20px) 16px calc(100px + env(safe-area-inset-bottom))}
+h1{font-size:34px;letter-spacing:-.025em;margin:0;font-weight:700}
+h2{font-size:20px;margin:26px 4px 10px;letter-spacing:-.01em;font-weight:700;display:flex;align-items:baseline;justify-content:space-between}
+h2 small{font-size:13px;color:var(--tx2);font-weight:500}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.sub{font-size:13px;color:var(--tx2);font-weight:500;margin-top:2px}
+.card{background:var(--card);border-radius:20px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04);margin-bottom:12px}
+.pad{padding:16px}
+.muted{color:var(--tx2);font-size:14px;line-height:1.45}
+.icon-btn{width:40px;height:40px;border-radius:50%;border:0;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.06);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ac);flex:none}
+.icon-btn svg{width:20px;height:20px}
+svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.girando svg{animation:gira 1s linear infinite}@keyframes gira{to{transform:rotate(360deg)}}
+
+/* Resumen */
+.resumen{padding:18px 18px 16px;background:linear-gradient(135deg,#FFFFFF 0%,#F4F8FE 100%)}
+.resumen .eti{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ac)}
+.resumen p{font-size:17px;line-height:1.42;margin:6px 0 0;font-weight:500}
+
+/* Mercado */
+.mercado{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px 4px;scroll-snap-type:x mandatory}
+.mercado::-webkit-scrollbar{display:none}
+.mk{flex:none;width:128px;background:var(--card);border-radius:16px;padding:12px 14px;box-shadow:0 1px 2px rgba(0,0,0,.04);scroll-snap-align:start}
+.mk .n{font-size:12px;color:var(--tx2);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mk .p{font-size:18px;font-weight:700;margin-top:4px;letter-spacing:-.01em}
+.mk .c{font-size:13px;font-weight:700;margin-top:2px}
+.up{color:var(--ok)}.dn{color:var(--bad)}.eq{color:var(--tx2)}
+
+/* Eventos */
+.ev{display:flex;gap:14px;padding:14px 16px;border-bottom:1px solid var(--line);cursor:pointer;align-items:flex-start}
+.ev:last-child{border:0}.ev:active{background:#F7F7FA}
+.ev .ico{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.ev .ico svg{width:24px;height:24px}
+.ico.alta{background:var(--altabg);color:var(--alta)}.ico.media{background:var(--mediabg);color:var(--media)}.ico.baja{background:var(--bajabg);color:var(--baja)}
+.ev .t{font-size:16px;font-weight:600;line-height:1.3}
+.ev .s{font-size:13px;color:var(--tx2);margin-top:3px;line-height:1.35}
+.tks{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tk{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;border-radius:8px;padding:4px 8px;background:var(--chip);color:var(--tx)}
+.tk svg{width:12px;height:12px;stroke-width:2.6}
+.tk.sube svg{color:var(--ok)}.tk.baja svg{color:var(--bad)}.tk.mixto svg{color:var(--tx3)}
+.tk .pc{font-weight:600}.tk .pc.up{color:var(--ok)}.tk .pc.dn{color:var(--bad)}.tk .pc.eq{color:var(--tx2)}
+.tk.mio{background:var(--acbg);color:var(--ac)}
+.dir{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:700;border-radius:7px;padding:2px 7px;margin-top:4px}
+.dir.sube{background:var(--okbg);color:var(--ok)}.dir.baja{background:var(--badbg);color:var(--bad)}.dir.mixto{background:var(--chip);color:var(--tx2)}.dir svg{width:12px;height:12px;stroke-width:2.6}
+.nivel{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;letter-spacing:.02em;vertical-align:1px}
+.nivel.alta{background:var(--altabg);color:var(--alta)}.nivel.media{background:var(--mediabg);color:var(--media)}.nivel.baja{background:var(--bajabg);color:var(--baja)}
+.vacio{padding:26px 18px;text-align:center}
+.vacio svg{width:40px;height:40px;color:var(--ok);margin-bottom:6px}
+.vacio .t{font-size:16px;font-weight:600}
+
+/* Barra inferior */
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:rgba(255,255,255,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--line);max-width:560px;margin:0 auto;z-index:20}
+nav button{flex:1;border:0;background:none;color:var(--tx3);font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:48px;cursor:pointer;font-family:inherit}
+nav button.on{color:var(--ac)}nav svg{width:26px;height:26px}
+
+/* Detalle */
+.hoja{position:fixed;inset:0;background:var(--bg);z-index:40;overflow-y:auto;animation:sube .22s ease-out}
+@keyframes sube{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+.hoja .mapa{height:44vh;min-height:260px;background:#E9EEF2}
+.hoja .cuerpo{max-width:560px;margin:-22px auto 0;position:relative;padding:0 16px calc(40px + env(safe-area-inset-bottom))}
+.cerrar{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:12px;z-index:45;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.95);box-shadow:0 2px 8px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--tx)}
+.cerrar svg{width:22px;height:22px}
+.det-h{padding:18px}
+.det-h .t{font-size:22px;font-weight:700;line-height:1.25;letter-spacing:-.01em;margin-top:8px}
+.det-h .s{font-size:14px;color:var(--tx2);margin-top:6px;line-height:1.45}
+.medidor{margin-top:14px}
+.medidor .barra{height:8px;border-radius:4px;background:var(--chip);overflow:hidden}
+.medidor .barra i{display:block;height:100%;border-radius:4px}
+.medidor .lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--tx2);margin-top:6px;font-weight:600}
+.fila{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.fila:last-child{border:0}
+.fila .tic{width:58px;flex:none}
+.fila .tic b{font-size:16px;display:block}
+.fila .tic span{font-size:11px;color:var(--tx2)}
+.fila .q{flex:1;min-width:0;font-size:14px;line-height:1.35}
+.fila .q .nm{font-size:12px;color:var(--tx2);margin-bottom:2px}
+.fila .px{text-align:right;flex:none;font-size:14px;font-weight:600}
+.fila .px div:last-child{font-size:12px}
+.marca{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.04em;border-radius:5px;padding:2px 6px;margin-top:4px;background:var(--acbg);color:var(--ac);text-transform:uppercase}
+.marca.sec{background:var(--chip);color:var(--tx2)}
+.nota a{color:var(--ac);text-decoration:none;font-weight:600;font-size:15px;line-height:1.35;display:block}
+.nota .m{font-size:12px;color:var(--tx2);margin-top:3px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:14px;border:0;background:var(--ac);color:#fff;font-size:17px;font-weight:600;width:100%;cursor:pointer;margin-top:8px;font-family:inherit;text-decoration:none}
+.btn.sec{background:var(--acbg);color:var(--ac)}
+.btn svg{width:18px;height:18px}
+.aviso-conf{background:var(--okbg);color:var(--ok);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;margin-top:12px;line-height:1.4}
+
+/* Mapa grande */
+#mapa-full{position:fixed;left:0;right:0;top:0;bottom:calc(64px + env(safe-area-inset-bottom));background:#E9EEF2}
+.filtros{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:0;right:0;z-index:5;display:flex;gap:8px;justify-content:center;padding:0 12px;pointer-events:none}
+.filtros button{pointer-events:auto;border:0;border-radius:18px;background:rgba(255,255,255,.95);box-shadow:0 2px 8px rgba(0,0,0,.12);font-size:14px;font-weight:600;padding:9px 14px;color:var(--tx);cursor:pointer;font-family:inherit}
+.filtros button.on{background:var(--ac);color:#fff}
+.leyenda{position:fixed;left:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:5;background:rgba(255,255,255,.95);border-radius:12px;padding:8px 12px;box-shadow:0 2px 8px rgba(0,0,0,.12);font-size:12px;font-weight:600;display:flex;gap:12px}
+.leyenda i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.maplibregl-popup-content{border-radius:14px;padding:12px 14px;font-family:inherit;box-shadow:0 4px 18px rgba(0,0,0,.15)}
+.pop .t{font-size:15px;font-weight:600;line-height:1.3;max-width:220px}
+.pop button{margin-top:8px;border:0;background:var(--acbg);color:var(--ac);font-weight:600;font-size:13px;border-radius:10px;padding:7px 12px;cursor:pointer;font-family:inherit}
+
+/* Lista y ajustes */
+.it{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);min-height:56px}
+.it:last-child{border:0}
+.it .grow{flex:1;min-width:0}
+.it .t{font-size:16px;font-weight:600}.it .s{font-size:13px;color:var(--tx2)}
+.badge{min-width:24px;height:24px;border-radius:12px;background:var(--altabg);color:var(--alta);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 7px}
+.badge.cero{background:var(--chip);color:var(--tx3)}
+.quitar{border:0;background:none;color:var(--bad);font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;padding:6px}
+.agregar{display:flex;gap:8px;padding:12px 16px}
+.agregar input{flex:1;min-width:0;width:auto;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:16px;text-transform:uppercase;font-family:inherit;background:var(--bg)}
+.agregar button{flex:none;border:0;border-radius:12px;background:var(--ac);color:#fff;font-weight:600;font-size:15px;padding:0 16px;cursor:pointer;font-family:inherit}
+.sw{position:relative;width:51px;height:31px;flex:none}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;border-radius:16px;background:#E9E9EB;transition:.2s;cursor:pointer}
+.sw span:before{content:'';position:absolute;width:27px;height:27px;left:2px;top:2px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:.2s}
+.sw input:checked+span{background:#34C759}.sw input:checked+span:before{transform:translateX(20px)}
+.paso{display:flex;align-items:center;gap:10px}
+.paso button{width:34px;height:34px;border-radius:50%;border:0;background:var(--chip);font-size:20px;font-weight:600;color:var(--ac);cursor:pointer}
+.paso b{min-width:20px;text-align:center;font-size:17px}
+.estado{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--tx2)}
+.estado i{width:8px;height:8px;border-radius:50%;background:#34C759}
+.estado i.mal{background:var(--alta)}
+
+/* Guía */
+.guia{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.guia .caja{background:var(--card);width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:24px 22px calc(22px + env(safe-area-inset-bottom));animation:sube .25s ease-out}
+.guia .ilu{height:150px;border-radius:18px;background:linear-gradient(135deg,#EAF2FD,#F7FAFF);display:flex;align-items:center;justify-content:center;margin-bottom:18px}
+.guia .ilu svg{width:96px;height:96px}
+.guia .t{font-size:22px;font-weight:700;letter-spacing:-.01em}
+.guia p{font-size:16px;line-height:1.5;color:var(--tx2);margin:8px 0 0}
+.guia .pts{display:flex;gap:6px;justify-content:center;margin:18px 0 6px}
+.guia .pts i{width:7px;height:7px;border-radius:50%;background:var(--line)}.guia .pts i.on{background:var(--ac);width:20px;border-radius:4px}
+.guia .acc{display:flex;gap:10px}.guia .acc .btn{flex:1}
+.cargando{padding:40px 0;text-align:center;color:var(--tx2);font-size:14px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:rgba(28,28,30,.92);color:#fff;font-size:14px;font-weight:600;padding:10px 16px;border-radius:14px;z-index:80;max-width:88%;text-align:center}
+</style>
+</head>
+<body>
+<div id="app"><div class="cargando">Cargando el Radar…</div></div>
+<nav id="nav"></nav>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+'use strict';
+const CFG = { URL: 'https://xbmdgrxceuttvbactugw.supabase.co', ANON: 'sb_publishable_56uY6XMT4wb-mJ4pD2zIQA_qp3Mu-et', ESTILO: 'https://tiles.openfreemap.org/styles/positron' };
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let KEY = null; try { KEY = localStorage.getItem('smk'); } catch (_) {}
+const S = { tab: 'hoy', eventos: [], imps: {}, mercado: [], resumen: null, lista: [], vigilar: [], config: null, corrida: null, cargado: false, filtro: 'todo' };
+
+// ── Íconos (trazo fino, sin emojis) ──
+const IC = {
+  sismo: '<path d="M2 12h3l2-6 3 12 3-9 2 5 2-2h5"/>',
+  ciclon: '<path d="M12 4c-4 0-7 2-7 4s3 3 7 3"/><path d="M12 20c4 0 7-2 7-4s-3-3-7-3"/><circle cx="12" cy="12" r="1.6"/>',
+  tormenta: '<path d="M7 16a4 4 0 1 1 .5-8A5.5 5.5 0 0 1 18 9a3.5 3.5 0 0 1-1 7"/><path d="M12 13l-2 4h3l-2 4"/>',
+  incendio: '<path d="M12 3c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z"/>',
+  volcan: '<path d="M3 20l6-9h6l6 9z"/><path d="M10 8l-1-3M14 8l1-3M12 7V3"/>',
+  inundacion: '<path d="M3 15c2 0 2-1.5 4.5-1.5S10 15 12 15s2.5-1.5 4.5-1.5S19 15 21 15"/><path d="M3 19c2 0 2-1.5 4.5-1.5S10 19 12 19s2.5-1.5 4.5-1.5S19 19 21 19"/><path d="M12 3l4 6a4 4 0 0 1-8 0z"/>',
+  sequia: '<circle cx="12" cy="10" r="4"/><path d="M12 2v2M12 16v2M4 10H2M22 10h-2M5.6 4.6 7 6M17 6l1.4-1.4"/><path d="M4 21h16"/>',
+  noticia: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h10M7 13h6"/>',
+  hoy: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 12h8M8 8h8M8 16h5"/>',
+  mapa: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
+  lista: '<path d="M4 7h10M4 12h10M4 17h7"/><path d="M17 15l2 2 3-4"/>',
+  ajustes: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  recargar: '<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/>',
+  cerrar: '<path d="M15 6l-6 6 6 6"/>',
+  sube: '<path d="M7 17 17 7M9 7h8v8"/>', baja: '<path d="M7 7l10 10M17 9v8H9"/>', mixto: '<path d="M5 12h14"/>',
+  ok: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>',
+  externo: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  radar: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/><path d="M12 12l6-5"/>',
+};
+const svg = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24">${IC[n] || IC.noticia}</svg>`;
+const TIPO = { sismo: 'Sismo', ciclon: 'Ciclón', tormenta: 'Tormenta', incendio: 'Incendio', volcan: 'Volcán', inundacion: 'Inundación', sequia: 'Sequía', noticia: 'Noticias' };
+const NIVEL = { alta: 'Gravedad alta', media: 'Gravedad media', baja: 'Gravedad baja' };
+const COLOR = { alta: '#D93025', media: '#E37400', baja: '#8E8E93' };
+const PESO = i => i.en_lista && i.origen_lista !== 'indice' ? 3 : i.origen_lista === 'sector' ? 2 : i.origen_lista === 'indice' ? 1 : 0;
+const ordenar = l => l.slice().sort((a, b) => PESO(b) - PESO(a) || Math.abs(b.cambio_pct || 0) - Math.abs(a.cambio_pct || 0));
+const ORIGEN = { posicion: 'Tu posición', senal_t1: 'Señal Tier 1', senal_t2: 'Señal Tier 2', manual: 'Tu lista', indice: 'Índice', sector: 'Tu sector' };
+
+// ── Datos ──
+async function api(path, opt = {}) {
+  const r = await fetch(`${CFG.URL}/rest/v1/${path}`, { ...opt, headers: { apikey: CFG.ANON, Authorization: `Bearer ${CFG.ANON}`, 'x-sm-key': KEY, 'Content-Type': 'application/json', ...(opt.headers || {}) } });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+async function cargar() {
+  const desde = new Date(Date.now() - 72 * 3600e3).toISOString();
+  const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Tijuana' }).format(new Date());
+  const [evs, merc, res, vig, cfg, cor, sen] = await Promise.all([
+    api(`rd_eventos?select=*&actualizado=gte.${desde}&order=gravedad.desc,actualizado.desc&limit=200`),
+    api('rd_mercado?select=*'),
+    api(`rd_resumen?select=*&order=fecha.desc&limit=1`),
+    api('rd_vigilar?select=*&order=creado_en.asc'),
+    api('rd_config?select=*'),
+    api('rd_corridas?select=inicio,fin,ok,accion&accion=in.(recolectar,forzar,actualizar)&order=inicio.desc&limit=1'),
+    api(`sm_senales?select=ticker,tier,sector,fecha&tier=lte.2&fecha=gte.${new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10)}&order=fecha.desc`).catch(() => []),
+  ]);
+  S.eventos = evs || []; S.mercado = merc || []; S.resumen = res?.[0] || null; S.vigilar = vig || [];
+  S.config = Object.fromEntries((cfg || []).map(c => [c.clave, c.valor])); S.corrida = cor?.[0] || null;
+  const vistos = new Set(); S.senales = (sen || []).filter(s => !vistos.has(s.ticker) && vistos.add(s.ticker));
+  const ids = S.eventos.filter(e => e.nivel !== 'baja' || e.te_afecta).map(e => e.id);
+  S.imps = {};
+  for (let i = 0; i < ids.length; i += 60) {
+    const parte = ids.slice(i, i + 60).map(x => `"${x}"`).join(',');
+    const im = await api(`rd_impactos?select=*&evento_id=in.(${encodeURIComponent(parte)})`);
+    for (const x of im || []) (S.imps[x.evento_id] ||= []).push(x);
+  }
+  S.cargado = true; S.hoyTJ = hoy;
+}
+
+// ── Formatos ──
+const fmtPrecio = (s, p) => { if (p == null) return '—'; const n = Number(p); if (s === 'MXN=X') return n.toFixed(2); if (s === '^TNX') return n.toFixed(2) + '%'; return n >= 1000 ? n.toLocaleString('es-MX', { maximumFractionDigits: 0 }) : n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+const fmtCambio = c => c == null ? '' : `${c > 0 ? '+' : ''}${Number(c).toFixed(2)}%`;
+const cls = c => c == null ? 'eq' : c > 0.05 ? 'up' : c < -0.05 ? 'dn' : 'eq';
+function hace(iso) {
+  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (m < 1) return 'hace un momento'; if (m < 60) return `hace ${m} min`; const h = Math.round(m / 60); if (h < 24) return `hace ${h} h`;
+  const d = Math.round(h / 24); return `hace ${d} día${d > 1 ? 's' : ''}`;
+}
+const fechaLarga = iso => new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Tijuana', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+
+function chipsTk(e, max = 4) {
+  const im = ordenar(S.imps[e.id] || []);
+  const vis = im.slice(0, max);
+  return vis.length ? `<div class="tks">${vis.map(i => `<span class="tk ${i.direccion} ${PESO(i) === 3 ? 'mio' : ''}" title="Reacción típica: ${i.direccion}">${svg(i.direccion)}${esc(i.ticker)}${i.cambio_pct != null ? ` <span class="pc ${cls(i.cambio_pct)}">${fmtCambio(i.cambio_pct)}</span>` : ''}</span>`).join('')}${im.length > max ? `<span class="tk">+${im.length - max}</span>` : ''}</div>` : '';
+}
+function filaEv(e) {
+  return `<div class="ev" data-ev="${esc(e.id)}"><div class="ico ${e.nivel}">${svg(e.tipo)}</div><div style="flex:1;min-width:0">
+    <div class="t">${esc(e.titulo)}</div>
+    <div class="s"><span class="nivel ${e.nivel}">${NIVEL[e.nivel]}</span> · ${TIPO[e.tipo] || ''} · ${hace(e.actualizado)}</div>${chipsTk(e)}</div></div>`;
+}
+
+// ── Pantallas ──
+function pintarNav() {
+  const t = [['hoy', 'Hoy'], ['mapa', 'Mapa'], ['lista', 'Mi lista'], ['ajustes', 'Ajustes']];
+  $('#nav').innerHTML = t.map(([k, n]) => `<button class="${S.tab === k ? 'on' : ''}" data-tab="${k}">${svg(k)}${n}</button>`).join('');
+}
+function encabezado(titulo, extra = '') {
+  const c = S.corrida; const ok = !c || c.ok !== false;
+  return `<div class="top"><div><div class="sub">${new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Tijuana', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}</div><h1>${titulo}</h1></div>${extra}</div>
+  ${c ? `<div class="estado" style="margin:8px 4px 0"><i class="${ok ? '' : 'mal'}"></i>${ok ? 'Actualizado' : 'Última revisión con error'} ${hace(c.fin || c.inicio)}</div>` : ''}`;
+}
+function pantallaHoy() {
+  const afecta = S.eventos.filter(e => e.te_afecta && e.nivel !== 'baja');
+  const otros = S.eventos.filter(e => !e.te_afecta && e.nivel !== 'baja').slice(0, 12);
+  const orden = ['SPY', 'QQQ', '^VIX', 'CL=F', 'GC=F', '^TNX', 'MXN=X', 'BTC-USD'];
+  const merc = orden.map(s => S.mercado.find(m => m.simbolo === s)).filter(Boolean);
+  const frase = S.resumen && S.resumen.fecha === S.hoyTJ ? S.resumen.contenido.frase : fraseEnVivo(afecta);
+  return `${encabezado('Radar', `<button class="icon-btn" id="recargar" aria-label="Actualizar">${svg('recargar')}</button>`)}
+  <div class="card resumen" style="margin-top:16px"><div class="eti">${S.resumen && S.resumen.fecha === S.hoyTJ ? 'Resumen de la mañana' : 'Así está el mundo ahora'}</div><p>${esc(frase)}</p></div>
+  <h2>Mercado <small>cambio del día</small></h2>
+  <div class="mercado">${merc.map(m => `<div class="mk"><div class="n">${esc(m.nombre)}</div><div class="p">${fmtPrecio(m.simbolo, m.precio)}</div><div class="c ${m.simbolo === '^VIX' ? cls(-m.cambio_pct) : cls(m.cambio_pct)}">${fmtCambio(m.cambio_pct)}</div></div>`).join('') || '<div class="muted">Sin precios todavía.</div>'}</div>
+  <h2>Te afecta <small>${afecta.length ? afecta.length + ' evento' + (afecta.length > 1 ? 's' : '') : ''}</small></h2>
+  <p class="muted" style="margin:-4px 4px 10px;font-size:13px">La flecha es la reacción típica (sube o baja); el porcentaje es lo que lleva hoy. En azul, tus acciones.</p>
+  <div class="card">${afecta.length ? afecta.map(filaEv).join('') : `<div class="vacio">${svg('ok')}<div class="t">Nada toca tu lista ahorita</div><div class="muted">Cuando algo afecte tus señales o posiciones de SwingMom, aparece aquí.</div></div>`}</div>
+  <h2>Lo importante en el mundo</h2>
+  <div class="card">${otros.length ? otros.map(filaEv).join('') : '<div class="vacio"><div class="muted">Sin eventos de gravedad media o alta en las últimas 72 horas.</div></div>'}</div>
+  <p class="muted" style="text-align:center;margin-top:18px">Fuentes: USGS, NASA, ONU/UE (GDACS), GDELT y Yahoo Finance.<br>Información para apoyar tu análisis, no es recomendación de compra o venta.</p>`;
+}
+function fraseEnVivo(afecta) {
+  const altas = S.eventos.filter(e => e.nivel === 'alta').length;
+  const tk = [...new Set(afecta.flatMap(e => (S.imps[e.id] || []).filter(i => i.en_lista && i.origen_lista !== 'indice').map(i => i.ticker)))];
+  const vix = S.mercado.find(m => m.simbolo === '^VIX');
+  return [altas ? `${altas} evento${altas > 1 ? 's' : ''} de gravedad alta en las últimas 72 horas.` : 'Sin eventos graves en las últimas 72 horas.',
+    tk.length ? `Tocan tu lista: ${tk.slice(0, 6).join(', ')}.` : 'Nada toca directamente tu lista de SwingMom.',
+    vix ? `El índice del miedo (VIX) está en ${Number(vix.precio).toFixed(1)}${vix.precio >= 25 ? ': mercado nervioso.' : vix.precio <= 15 ? ': mercado tranquilo.' : '.'}` : ''].filter(Boolean).join(' ');
+}
+
+function pantallaLista() {
+  const cuenta = t => S.eventos.filter(e => (S.imps[e.id] || []).some(i => i.ticker === t)).length;
+  const fila = (t, s, extra = '') => { const n = cuenta(t); return `<div class="it"><div class="grow"><div class="t">${esc(t)}</div><div class="s">${s}</div></div><div class="badge ${n ? '' : 'cero'}" title="Eventos que lo tocan">${n}</div>${extra}</div>`; };
+  const sen = S.senales || [];
+  return `${encabezado('Mi lista')}
+  <p class="muted" style="margin:12px 4px 0">Se arma sola con tus señales de SwingMom. El número es cuántos eventos de los últimos 3 días tocan cada acción.</p>
+  <h2>Señales de SwingMom <small>Tier 1 y 2</small></h2>
+  <div class="card">${sen.length ? sen.map(s => fila(s.ticker, `Tier ${s.tier} · ${esc(s.sector || '')} · ${new Date(s.fecha + 'T12:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}`)).join('') : '<div class="vacio"><div class="muted">Sin señales Tier 1–2 en los últimos días.</div></div>'}</div>
+  <h2>Agregadas por ti</h2>
+  <div class="card">${S.vigilar.map(v => fila(v.ticker, 'Vigilada a mano', `<button class="quitar" data-quitar="${esc(v.ticker)}">Quitar</button>`)).join('')}
+    <form class="agregar" id="f-agregar"><input id="nuevo" placeholder="Ej. NVDA" maxlength="10" autocomplete="off" autocapitalize="characters"><button>Agregar</button></form></div>
+  <h2>Índices</h2>
+  <div class="card">${fila('SPY', 'S&P 500 · siempre vigilado')}${fila('QQQ', 'Nasdaq 100 · siempre vigilado')}</div>`;
+}
+
+function pantallaAjustes() {
+  const a = S.config?.avisos || {};
+  return `${encabezado('Ajustes')}
+  <h2>Avisos al celular</h2>
+  <div class="card">
+    <div class="it"><div class="grow"><div class="t">Avisos del Radar</div><div class="s">Solo cuando algo grave toca tu lista</div></div><label class="sw"><input type="checkbox" id="a-activos" ${a.activos !== false ? 'checked' : ''}><span></span></label></div>
+    <div class="it"><div class="grow"><div class="t">Resumen de la mañana</div><div class="s">A las 6:40 a. m., antes de que abra el mercado</div></div><label class="sw"><input type="checkbox" id="a-resumen" ${a.resumen !== false ? 'checked' : ''}><span></span></label></div>
+    <div class="it"><div class="grow"><div class="t">Máximo al día</div><div class="s">Para que no se vuelva ruido</div></div><div class="paso"><button data-paso="-1">−</button><b id="a-max">${a.max_dia ?? 3}</b><button data-paso="1">+</button></div></div>
+    <div class="it"><div class="grow"><div class="t">Silencio de noche</div><div class="s">De ${a.silencio_desde ?? 22}:00 a ${a.silencio_hasta ?? 6}:00, salvo algo extremo que toque una posición tuya</div></div></div>
+  </div>
+  <p class="muted" style="margin:0 4px">Los avisos llegan por la misma vía que los de SwingMom, así que no tienes que activar nada nuevo.</p>
+  <h2>Cómo funciona</h2>
+  <div class="card pad"><p class="muted" style="margin:0">Cada 15 minutos el Radar revisa sismos (USGS), tormentas, incendios y volcanes (NASA), alertas de desastre de la ONU/UE (GDACS) y, cada hora, lo que publican miles de medios (GDELT). Luego cruza cada evento con un mapa de 26 zonas clave del mundo para saber qué acciones mueve, y lo compara con tu lista de SwingMom. Si el mercado ya está reaccionando, sube la gravedad.</p></div>
+  <button class="btn sec" id="ver-guia">Ver la guía otra vez</button>`;
+}
+
+// ── Mapa ──
+let MAPA = null;
+function geo(lista) {
+  return { type: 'FeatureCollection', features: lista.filter(e => e.lat != null && e.lon != null).map(e => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [e.lon, e.lat] }, properties: { id: e.id, nivel: e.nivel, g: e.gravedad, afecta: e.te_afecta ? 1 : 0, titulo: e.titulo } })) };
+}
+function filtrados() { return S.eventos.filter(e => S.filtro === 'todo' ? true : S.filtro === 'afecta' ? e.te_afecta : e.nivel === 'alta'); }
+function capas(m, fuente) {
+  m.addLayer({ id: 'halo', type: 'circle', source: fuente, filter: ['==', ['get', 'afecta'], 1], paint: { 'circle-radius': ['interpolate', ['linear'], ['get', 'g'], 0, 10, 100, 24], 'circle-color': '#0062CC', 'circle-opacity': .16 } });
+  m.addLayer({ id: 'puntos', type: 'circle', source: fuente, paint: { 'circle-radius': ['interpolate', ['linear'], ['get', 'g'], 0, 4, 100, 13], 'circle-color': ['match', ['get', 'nivel'], 'alta', COLOR.alta, 'media', COLOR.media, COLOR.baja], 'circle-stroke-width': 2, 'circle-stroke-color': '#fff', 'circle-opacity': .95 } });
+}
+function pantallaMapa() {
+  return `<div id="mapa-full"></div><div class="filtros">${[['todo', 'Todo'], ['afecta', 'Te afecta'], ['alta', 'Gravedad alta']].map(([k, n]) => `<button data-filtro="${k}" class="${S.filtro === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+  <div class="leyenda"><span><i style="background:${COLOR.alta}"></i>Alta</span><span><i style="background:${COLOR.media}"></i>Media</span><span><i style="background:${COLOR.baja}"></i>Baja</span></div>`;
+}
+function iniciarMapa() {
+  if (!window.maplibregl) { $('#mapa-full').innerHTML = '<div class="cargando">No se pudo cargar el mapa.</div>'; return; }
+  MAPA = new maplibregl.Map({ container: 'mapa-full', style: CFG.ESTILO, center: [20, 22], zoom: 1.2, attributionControl: { compact: true } });
+  MAPA.on('load', () => {
+    MAPA.addSource('ev', { type: 'geojson', data: geo(filtrados()) }); capas(MAPA, 'ev');
+    MAPA.on('click', 'puntos', e => {
+      const p = e.features[0].properties;
+      new maplibregl.Popup({ closeButton: false, offset: 12 }).setLngLat(e.features[0].geometry.coordinates).setHTML(`<div class="pop"><div class="t">${esc(p.titulo)}</div><button data-ev="${esc(p.id)}">Ver detalle</button></div>`).addTo(MAPA);
+    });
+    MAPA.on('mouseenter', 'puntos', () => MAPA.getCanvas().style.cursor = 'pointer');
+    MAPA.on('mouseleave', 'puntos', () => MAPA.getCanvas().style.cursor = '');
+  });
+}
+
+// ── Detalle ──
+let MAPA_DET = null;
+function abrirDetalle(id) {
+  const e = S.eventos.find(x => x.id === id); if (!e) { toast('Ese evento ya no está activo.'); return; }
+  history.replaceState(null, '', '#e=' + encodeURIComponent(id));
+  const im = ordenar(S.imps[id] || []);
+  const d = e.datos || {}; const color = COLOR[e.nivel];
+  const notas = (d.titulares || []).map(n => `<div class="fila nota"><div style="flex:1;min-width:0"><a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.titulo)}</a><div class="m">${esc(n.medio)}</div></div></div>`).join('');
+  const div = document.createElement('div'); div.className = 'hoja'; div.id = 'hoja';
+  div.innerHTML = `<button class="cerrar" id="cerrar" aria-label="Volver">${svg('cerrar')}</button><div class="mapa" id="mapa-det"></div>
+  <div class="cuerpo">
+    <div class="card det-h"><span class="nivel ${e.nivel}">${NIVEL[e.nivel]}</span>${e.te_afecta ? ' <span class="nivel" style="background:var(--acbg);color:var(--ac)">Toca tu lista</span>' : ''}
+      <div class="t">${esc(e.titulo)}</div>
+      <div class="s">${esc(e.resumen || '')}</div>
+      <div class="s">${fechaLarga(e.actualizado)} · Fuente: ${esc(e.fuente)}</div>
+      <div class="medidor"><div class="barra"><i style="width:${e.gravedad}%;background:${color}"></i></div><div class="lbl"><span>Gravedad</span><span>${e.gravedad} de 100</span></div></div>
+      ${d.confirmado ? `<div class="aviso-conf">El mercado ya está reaccionando: ${esc(d.confirmado.join(', '))}</div>` : ''}
+    </div>
+    ${im.length ? `<h2>Qué puede mover</h2><div class="card">${im.map(i => `<div class="fila"><div class="tic"><b>${esc(i.ticker)}</b><span class="dir ${i.direccion}">${svg(i.direccion)}${i.direccion}</span></div>
+      <div class="q">${i.nombre ? `<div class="nm">${esc(i.nombre)}</div>` : ''}${esc(i.porque)}${i.en_lista && i.origen_lista !== 'indice' ? `<div><span class="marca">${ORIGEN[i.origen_lista] || 'En tu lista'}</span></div>` : i.origen_lista === 'sector' ? `<div><span class="marca sec">Tu sector</span></div>` : ''}</div>
+      <div class="px">${i.precio != null ? `<div>$${Number(i.precio).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div><div class="${cls(i.cambio_pct)}">${fmtCambio(i.cambio_pct)}</div>` : '<div class="muted" style="font-size:12px">—</div>'}</div></div>`).join('')}</div>
+      <p class="muted" style="margin:0 4px">«Sube» o «baja» es la reacción típica en eventos así. Úsalo para revisar tus gráficas, no como señal automática.</p>` : `<div class="card pad"><div class="muted">Este evento no está en una zona que mueva mercados de forma directa. Se muestra para que tengas el panorama completo.</div></div>`}
+    ${notas ? `<h2>Titulares <small>${d.medios || ''} medios</small></h2><div class="card">${notas}</div>` : ''}
+    ${e.url ? `<a class="btn sec" href="${esc(e.url)}" target="_blank" rel="noopener">${svg('externo')}Ver la fuente original</a>` : ''}
+  </div>`;
+  document.body.appendChild(div); document.body.style.overflow = 'hidden';
+  $('#cerrar').onclick = cerrarDetalle;
+  if (window.maplibregl && e.lat != null) {
+    MAPA_DET = new maplibregl.Map({ container: 'mapa-det', style: CFG.ESTILO, center: [e.lon, e.lat], zoom: e.tipo === 'noticia' ? 3.3 : 4.6, attributionControl: { compact: true }, interactive: true });
+    MAPA_DET.on('load', () => {
+      MAPA_DET.addSource('uno', { type: 'geojson', data: geo([e]) }); capas(MAPA_DET, 'uno');
+      const otros = S.eventos.filter(x => x.id !== e.id && x.nivel !== 'baja');
+      MAPA_DET.addSource('otros', { type: 'geojson', data: geo(otros) });
+      MAPA_DET.addLayer({ id: 'otros', type: 'circle', source: 'otros', paint: { 'circle-radius': 5, 'circle-color': '#8E8E93', 'circle-opacity': .5 } }, 'halo');
+    });
+  }
+}
+function cerrarDetalle() { const h = $('#hoja'); if (h) h.remove(); if (MAPA_DET) { MAPA_DET.remove(); MAPA_DET = null; } document.body.style.overflow = ''; history.replaceState(null, '', location.pathname); }
+
+// ── Guía ──
+const GUIA = [
+  ['radar', 'Bienvenido al Radar', 'Vigila lo que pasa en el mundo y te dice qué acciones puede mover. Revisa cada 15 minutos, sin que hagas nada.'],
+  ['lista', 'Se conecta con SwingMom', 'Tu lista se arma sola con las señales Tier 1 y 2 de tu escáner. Si un evento toca una de tus acciones, aparece arriba en «Te afecta».'],
+  ['sismo', 'Cada evento te explica el porqué', 'Toca cualquier evento para ver el mapa, qué tan grave es, qué acciones suben o bajan normalmente y cómo está reaccionando el mercado.'],
+  ['hoy', 'Avisos solo cuando importa', 'Te llega un aviso al celular únicamente si algo grave toca tu lista (máximo 3 al día), y un resumen a las 6:40 a. m.'],
+];
+function guia(i = 0) {
+  let g = $('#guia'); if (!g) { g = document.createElement('div'); g.className = 'guia'; g.id = 'guia'; document.body.appendChild(g); }
+  const [ic, t, p] = GUIA[i];
+  g.innerHTML = `<div class="caja"><div class="ilu"><svg class="i" viewBox="0 0 24 24" style="color:var(--ac);stroke-width:1.2">${IC[ic]}</svg></div><div class="t">${t}</div><p>${p}</p>
+  <div class="pts">${GUIA.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
+  <div class="acc">${i ? `<button class="btn sec" id="g-atras">Atrás</button>` : `<button class="btn sec" id="g-saltar">Saltar</button>`}<button class="btn" id="g-sig">${i === GUIA.length - 1 ? 'Empezar' : 'Siguiente'}</button></div></div>`;
+  const fin = () => { g.remove(); try { localStorage.setItem('rd-guia', '1'); } catch (_) {} };
+  $('#g-sig').onclick = () => i === GUIA.length - 1 ? fin() : guia(i + 1);
+  if ($('#g-atras')) $('#g-atras').onclick = () => guia(i - 1);
+  if ($('#g-saltar')) $('#g-saltar').onclick = fin;
+}
+
+// ── Render y eventos ──
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+function render() {
+  pintarNav();
+  if (MAPA) { MAPA.remove(); MAPA = null; }
+  const v = { hoy: pantallaHoy, mapa: pantallaMapa, lista: pantallaLista, ajustes: pantallaAjustes }[S.tab]();
+  $('#app').innerHTML = v; $('#app').style.padding = S.tab === 'mapa' ? '0' : '';
+  if (S.tab === 'mapa') iniciarMapa();
+}
+document.addEventListener('click', async ev => {
+  const t = ev.target.closest('[data-tab],[data-ev],[data-filtro],[data-quitar],[data-paso],#recargar,#ver-guia');
+  if (!t) return;
+  if (t.dataset.tab) { S.tab = t.dataset.tab; window.scrollTo(0, 0); render(); }
+  else if (t.dataset.ev) abrirDetalle(t.dataset.ev);
+  else if (t.dataset.filtro) { S.filtro = t.dataset.filtro; document.querySelectorAll('[data-filtro]').forEach(b => b.classList.toggle('on', b.dataset.filtro === S.filtro)); MAPA?.getSource('ev')?.setData(geo(filtrados())); }
+  else if (t.dataset.quitar) { await api(`rd_vigilar?ticker=eq.${encodeURIComponent(t.dataset.quitar)}`, { method: 'DELETE' }); S.vigilar = S.vigilar.filter(v => v.ticker !== t.dataset.quitar); render(); toast('Quitada de tu lista'); }
+  else if (t.dataset.paso) { const a = { ...(S.config.avisos || {}) }; a.max_dia = Math.max(1, Math.min(6, (a.max_dia ?? 3) + Number(t.dataset.paso))); await guardarAvisos(a); $('#a-max').textContent = a.max_dia; }
+  else if (t.id === 'ver-guia') guia(0);
+  else if (t.id === 'recargar') actualizar(t);
+});
+document.addEventListener('change', async ev => {
+  if (ev.target.id === 'a-activos' || ev.target.id === 'a-resumen') {
+    const a = { ...(S.config.avisos || {}) }; a[ev.target.id === 'a-activos' ? 'activos' : 'resumen'] = ev.target.checked; await guardarAvisos(a);
+    toast(ev.target.checked ? 'Activado' : 'Desactivado');
+  }
+});
+document.addEventListener('submit', async ev => {
+  if (ev.target.id !== 'f-agregar') return; ev.preventDefault();
+  const tk = $('#nuevo').value.trim().toUpperCase().replace(/[^A-Z0-9.\-^=]/g, ''); if (!tk) return;
+  try { await api('rd_vigilar', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify([{ ticker: tk }]) }); S.vigilar.push({ ticker: tk }); render(); toast(`${tk} agregada. Se toma en cuenta desde la próxima revisión.`); }
+  catch (_) { toast('No se pudo agregar. Intenta de nuevo.'); }
+});
+async function guardarAvisos(a) { S.config.avisos = a; await api('rd_config', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify([{ clave: 'avisos', valor: a, actualizado: new Date().toISOString() }]) }); }
+async function actualizar(btn) {
+  btn.classList.add('girando');
+  try {
+    const r = await fetch(`${CFG.URL}/functions/v1/radar`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CFG.ANON, 'x-sm-key': KEY }, body: JSON.stringify({ accion: 'actualizar' }) });
+    if (!r.ok) throw new Error(r.status);
+    await cargar(); render(); toast('Radar actualizado');
+  } catch (_) { toast('No se pudo actualizar ahora. Se actualiza solo cada 15 minutos.'); btn.classList.remove('girando'); }
+}
+window.addEventListener('hashchange', () => { const m = location.hash.match(/^#e=(.+)$/); if (m && !$('#hoja')) abrirDetalle(decodeURIComponent(m[1])); });
+
+function sinLlave() {
+  $('#nav').style.display = 'none';
+  $('#app').innerHTML = `<div style="padding-top:40px"><h1>Radar</h1><div class="card pad" style="margin-top:18px"><div style="font-size:17px;font-weight:600">Abre SwingMom primero en este navegador</div>
+  <p class="muted">El Radar usa el mismo acceso que tu app de SwingMom. Ábrela una vez aquí mismo y regresa; no hay que hacer nada más.</p>
+  <a class="btn" href="../swingmom-app/">Abrir SwingMom</a></div></div>`;
+}
+async function inicio() {
+  if (!KEY) return sinLlave();
+  try { await cargar(); } catch (e) { $('#app').innerHTML = `<div class="card pad" style="margin-top:40px"><div style="font-weight:600">No se pudo cargar</div><p class="muted">Revisa tu conexión e intenta de nuevo.</p><button class="btn" onclick="location.reload()">Reintentar</button></div>`; return; }
+  render();
+  const m = location.hash.match(/^#e=(.+)$/); if (m) abrirDetalle(decodeURIComponent(m[1]));
+  let vio = null; try { vio = localStorage.getItem('rd-guia'); } catch (_) {}
+  if (!vio && !m) guia(0);
+  setInterval(async () => { if (document.visibilityState === 'visible' && !$('#hoja')) { try { await cargar(); if (S.tab !== 'mapa') render(); else MAPA?.getSource('ev')?.setData(geo(filtrados())); } catch (_) {} } }, 5 * 60e3);
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+inicio();
+</script>
+</body>
+</html>
